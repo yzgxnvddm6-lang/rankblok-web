@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RankBlok — Todennetut pelitulokset</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue-deep:#1D4ED8;
+    --blue-bright:#2E90FA;
+    --ink:#0B1220;
+    --slate:#475569;
+    --muted:#94A3B8;
+    --bg:#F6F8FC;
+    --card:#FFFFFF;
+    --line:#E2E8F0;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+  .display{font-family:'Space Grotesk',system-ui,sans-serif;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;}
+  .wrap{max-width:980px;margin:0 auto;padding:0 24px;}
+
+  nav{border-bottom:1px solid var(--line);background:#fff;}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px;gap:20px;}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;flex-shrink:0;}
+  .menu{display:flex;align-items:center;gap:4px;flex:1;}
+  .menu button{background:none;border:none;font-size:14px;font-weight:600;color:var(--slate);padding:9px 14px;border-radius:9px;cursor:pointer;}
+  .menu button.active{color:var(--blue-deep);background:#EFF4FC;}
+  .menu button.soon{color:var(--muted);cursor:default;display:flex;align-items:center;gap:6px;}
+  .menu .pill{font-size:9px;background:var(--line);color:var(--muted);padding:2px 6px;border-radius:999px;font-weight:700;}
+
+  section.view{display:none;}
+  section.view.active{display:block;}
+
+  .home-hero{padding:64px 0 48px;text-align:center;}
+  .home-hero h1{font-size:38px;font-weight:700;letter-spacing:-0.5px;margin:0 0 14px;}
+  .home-hero p{color:var(--slate);font-size:16px;max-width:480px;margin:0 auto;}
+
+  .worlds{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:0 0 70px;}
+  .world-card{border-radius:18px;padding:24px;position:relative;overflow:hidden;min-height:170px;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;border:1px solid var(--line);}
+  .world-card.live{background:var(--ink);color:#fff;cursor:pointer;}
+  .world-card.locked{background:#EEF1F6;color:var(--muted);cursor:default;}
+  .world-card .grid-bg{position:absolute;inset:0;opacity:0.5;}
+  .world-card.live .grid-bg{background-image:linear-gradient(#1B2540 1px,transparent 1px),linear-gradient(90deg,#1B2540 1px,transparent 1px);background-size:22px 22px;}
+  .world-card.locked .grid-bg{background-image:linear-gradient(#E2E8F0 1px,transparent 1px),linear-gradient(90deg,#E2E8F0 1px,transparent 1px);background-size:22px 22px;}
+  .world-card .tag{position:relative;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+  .world-card.live .tag{color:var(--blue-bright);}
+  .world-card h3{position:relative;font-size:19px;margin:0;font-weight:700;}
+  .mini-blocks{position:relative;display:flex;gap:6px;margin-bottom:auto;}
+  .mini-blocks span{width:16px;height:16px;border-radius:5px;display:inline-block;box-shadow:0 3px 8px rgba(0,0,0,0.3);}
+
+  .world-header{
+    background:var(--ink);color:#fff;padding:40px 0 34px;position:relative;overflow:hidden;
+  }
+  .block-scatter{position:absolute;inset:0;pointer-events:none;}
+  .block-scatter span{
+    position:absolute;border-radius:8px;opacity:0.9;
+    box-shadow:0 6px 14px rgba(0,0,0,0.25);
+  }
+  .world-header .wrap{position:relative;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;}
+  .world-header .badge{display:inline-flex;align-items:center;gap:7px;background:rgba(46,144,250,0.15);color:var(--blue-bright);font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;margin-bottom:12px;}
+  .world-header h2{font-size:30px;margin:0;font-weight:700;}
+  .world-header .sub{color:#8B96A8;font-size:14px;margin-top:6px;}
+  .join-btn{background:var(--blue-deep);color:#fff;font-weight:700;font-size:14px;padding:13px 22px;border-radius:11px;border:none;cursor:pointer;}
+
+  /* Submission modal */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(11,18,32,0.55);z-index:100;align-items:center;justify-content:center;padding:20px;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:#fff;border-radius:18px;padding:28px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;}
+  .modal h3{margin:0 0 18px;font-size:19px;}
+  .modal label{display:block;font-size:13px;font-weight:700;color:var(--ink);margin:14px 0 6px;}
+  .modal label:first-of-type{margin-top:0;}
+  .modal input[type="text"],.modal input[type="number"],.modal input[type="url"]{
+    width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);font-size:14px;font-family:inherit;box-sizing:border-box;
+  }
+  .modal .file-box{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:8px;border:1px dashed #CBD5E1;background:#F8FAFC;cursor:pointer;font-size:13px;color:var(--slate);}
+  .modal .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;}
+  .modal .err{color:#DC2626;font-size:12.5px;margin-top:10px;}
+  .modal .ok{color:var(--blue-deep);font-size:13px;margin-top:12px;font-weight:600;}
+  .modal-actions{display:flex;gap:10px;margin-top:20px;}
+  .modal-actions .cancel{flex:0 0 auto;background:none;border:none;color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;padding:12px 10px;}
+  .modal-actions .submit{flex:1;background:var(--blue-deep);color:#fff;font-weight:700;font-size:14px;padding:12px 0;border-radius:10px;border:none;cursor:pointer;}
+  .modal-actions .submit:disabled{background:#93B4F8;}
+
+  .board-wrap{padding:36px 0 70px;}
+  .blocks{display:flex;flex-direction:column;gap:10px;}
+  .block-row{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;}
+  .block-row.first{background:var(--blue-deep);border-color:var(--blue-deep);}
+  .tile{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;font-family:'JetBrains Mono',monospace;flex-shrink:0;background:#EFF4FC;color:var(--blue-deep);}
+  .block-row.first .tile{background:rgba(255,255,255,0.2);color:#fff;}
+  .who{flex:1;font-weight:700;font-size:15px;}
+  .block-row.first .who{color:#fff;}
+  .cert{font-size:10px;background:var(--blue-bright);color:#fff;padding:2px 8px;border-radius:999px;margin-left:8px;font-weight:700;vertical-align:middle;}
+  .pts{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;}
+  .block-row.first .pts{color:#fff;}
+  .empty-slot{color:var(--muted);}
+
+  .cta-strip{background:#EFF4FC;border-radius:16px;padding:26px 28px;margin-top:30px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;}
+  .cta-strip p{margin:0;font-size:14px;color:var(--slate);max-width:340px;}
+  .cta-strip strong{color:var(--ink);}
+
+  footer{padding:36px 0;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--line);}
+
+  @media (max-width:760px){
+    .worlds{grid-template-columns:1fr;}
+    .menu{overflow-x:auto;}
+    .home-hero h1{font-size:28px;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="logo">
+      <svg width="30" height="30" viewBox="0 0 100 100">
+        <rect x="0" y="0" width="100" height="100" rx="24" fill="#1D4ED8"/>
+        <rect x="20" y="20" width="27" height="27" rx="7" fill="#fff"/>
+        <rect x="53" y="20" width="27" height="27" rx="7" fill="#fff"/>
+        <rect x="20" y="53" width="27" height="27" rx="7" fill="#fff"/>
+        <rect x="53" y="53" width="27" height="27" rx="7" fill="#2E90FA"/>
+        <path d="M 61.5 66.5 L 67 72 L 78 59" stroke="#fff" stroke-width="5.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      RankBlok
+    </div>
+    <div class="menu">
+      <button class="nav-btn active" data-view="home">Etusivu</button>
+      <button class="nav-btn" data-view="blockblaster">Block Blaster Ranks</button>
+      <button class="soon" disabled>Lisää pelejä <span class="pill">TULOSSA</span></button>
+    </div>
+  </div>
+</nav>
+
+<section class="view active" id="view-home">
+  <div class="wrap">
+    <div class="home-hero">
+      <h1 class="display">Todennetut tulokset,<br>peli kerrallaan.</h1>
+      <p>Jokaisella pelillä on oma maailmansa RankBlokissa — omalla leaderboardillaan ja omalla tyylillään.</p>
+    </div>
+    <div class="worlds">
+      <div class="world-card live" data-view="blockblaster">
+        <div class="grid-bg"></div>
+        <div class="mini-blocks">
+          <span style="background:#FF5A5F;"></span>
+          <span style="background:#FFC93C;"></span>
+          <span style="background:#2EE6A6;"></span>
+          <span style="background:#B975FF;"></span>
+        </div>
+        <div class="tag">Live nyt</div>
+        <h3>Block Blaster Ranks</h3>
+      </div>
+      <div class="world-card locked">
+        <div class="grid-bg"></div>
+        <div class="tag">Tulossa</div>
+        <h3>??? Ranks</h3>
+      </div>
+      <div class="world-card locked">
+        <div class="grid-bg"></div>
+        <div class="tag">Tulossa</div>
+        <h3>??? Ranks</h3>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="view-blockblaster">
+  <div class="world-header">
+    <div class="block-scatter">
+      <span style="width:34px;height:34px;background:#FF5A5F;top:14px;left:38%;transform:rotate(-8deg);"></span>
+      <span style="width:26px;height:26px;background:#FFC93C;top:70px;left:44%;transform:rotate(12deg);"></span>
+      <span style="width:30px;height:30px;background:#2EE6A6;top:20px;left:52%;transform:rotate(6deg);"></span>
+      <span style="width:22px;height:22px;background:#2E90FA;top:90px;left:58%;transform:rotate(-14deg);"></span>
+      <span style="width:28px;height:28px;background:#B975FF;top:36px;left:66%;transform:rotate(20deg);"></span>
+      <span style="width:20px;height:20px;background:#FF9F45;top:100px;left:73%;transform:rotate(-6deg);"></span>
+      <span style="width:32px;height:32px;background:#FF5A5F;top:10px;left:80%;transform:rotate(10deg);"></span>
+      <span style="width:24px;height:24px;background:#2E90FA;top:78px;left:87%;transform:rotate(-10deg);"></span>
+    </div>
+    <div class="wrap">
+      <div>
+        <div class="badge">■ ■ ■ Block Blaster Ranks</div>
+        <h2 class="display">Block Blast! — maailma</h2>
+        <div class="sub">Todennetut tulokset. Ei kuvakaappauksia ilman todistetta.</div>
+      </div>
+      <button class="join-btn" onclick="openModal()">Lähetä oma tulos</button>
+    </div>
+  </div>
+  <div class="wrap board-wrap">
+    <div class="blocks">
+      <div class="block-row first">
+        <div class="tile">1</div>
+        <div class="who">Mira <span class="cert">✓ CERTIFIED</span></div>
+        <div class="pts mono">398 214</div>
+      </div>
+      <div class="block-row">
+        <div class="tile" style="background:#FFF1E0;color:#C2610A;">2</div>
+        <div class="who empty-slot">Avoinna</div>
+        <div class="pts empty-slot">—</div>
+      </div>
+      <div class="block-row">
+        <div class="tile" style="background:#E7FBF3;color:#0F9D6C;">3</div>
+        <div class="who empty-slot">Avoinna</div>
+        <div class="pts empty-slot">—</div>
+      </div>
+    </div>
+    <div class="cta-strip">
+      <p><strong>Usko ennätykseesi?</strong> Lähetä kuvatodiste ja nouse tälle listalle todennettuna.</p>
+      <button class="join-btn" onclick="openModal()">Lähetä tulos →</button>
+    </div>
+  </div>
+</section>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>Lähetä tulos — Block Blast!</h3>
+    <form id="submitForm">
+      <label>Nimimerkki</label>
+      <input type="text" id="f_name" required placeholder="esim. Mira">
+
+      <label>Pistemäärä</label>
+      <input type="number" id="f_score" required placeholder="esim. 42000">
+
+      <div id="proofSection">
+        <label id="proofLabel">Todiste: kuvakaappaus</label>
+        <label class="file-box" id="fileBox">
+          <span id="fileBoxText">Valitse kuvatiedosto</span>
+          <input type="file" accept="image/*" id="f_file" style="display:none;">
+        </label>
+        <input type="url" id="f_link" placeholder="https://... (videolinkki)" style="display:none;">
+      </div>
+      <div class="hint">Yli 100 000 pisteen tulokset vaativat videolinkin kuvakaappauksen sijaan.</div>
+
+      <div class="err" id="formErr" style="display:none;"></div>
+      <div class="ok" id="formOk" style="display:none;">✓ Lähetetty — odottaa tarkastusta.</div>
+
+      <div class="modal-actions">
+        <button type="button" class="cancel" onclick="closeModal()">Peruuta</button>
+        <button type="submit" class="submit" id="submitBtn">Lähetä tarkastukseen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer>
+  RankBlok — verified rank, one game world at a time. · rankblok.com
+</footer>
+
+<script>
+  const buttons = document.querySelectorAll('[data-view]');
+  const views = document.querySelectorAll('.view');
+  const navButtons = document.querySelectorAll('.nav-btn');
+
+  function goTo(viewId) {
+    views.forEach(v => v.classList.toggle('active', v.id === 'view-' + viewId));
+    navButtons.forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  buttons.forEach(el => {
+    el.addEventListener('click', () => goTo(el.dataset.view));
+  });
+
+  // ---- Supabase config: fill these in from Project Settings -> API ----
+  const SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';
+  const SUPABASE_ANON_KEY = 'YOUR-ANON-PUBLIC-KEY';
+  const HIGH_SCORE_THRESHOLD = 100000;
+
+  const overlay = document.getElementById('modalOverlay');
+  const form = document.getElementById('submitForm');
+  const scoreInput = document.getElementById('f_score');
+  const fileInput = document.getElementById('f_file');
+  const fileBox = document.getElementById('fileBox');
+  const fileBoxText = document.getElementById('fileBoxText');
+  const linkInput = document.getElementById('f_link');
+  const proofLabel = document.getElementById('proofLabel');
+  const errBox = document.getElementById('formErr');
+  const okBox = document.getElementById('formOk');
+  const submitBtn = document.getElementById('submitBtn');
+
+  function openModal() { overlay.classList.add('open'); }
+  function closeModal() {
+    overlay.classList.remove('open');
+    form.reset();
+    errBox.style.display = 'none';
+    okBox.style.display = 'none';
+    fileBoxText.textContent = 'Valitse kuvatiedosto';
+  }
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+
+  scoreInput.addEventListener('input', () => {
+    const isHigh = Number(scoreInput.value) >= HIGH_SCORE_THRESHOLD;
+    fileBox.style.display = isHigh ? 'none' : 'flex';
+    linkInput.style.display = isHigh ? 'block' : 'none';
+    proofLabel.textContent = isHigh ? 'Todiste: videolinkki (ennätystaso)' : 'Todiste: kuvakaappaus';
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) fileBoxText.textContent = fileInput.files[0].name;
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errBox.style.display = 'none';
+    okBox.style.display = 'none';
+
+    const name = document.getElementById('f_name').value.trim();
+    const score = Number(scoreInput.value);
+    const isHigh = score >= HIGH_SCORE_THRESHOLD;
+
+    if (!name) return showErr('Anna nimimerkki.');
+    if (!score || score <= 0) return showErr('Anna kelvollinen pistemäärä.');
+    if (isHigh && !linkInput.value.trim()) return showErr('Ennätystason tulos vaatii videolinkin.');
+    if (!isHigh && !fileInput.files[0]) return showErr('Lisää kuvakaappaus todisteeksi.');
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Lähetetään...';
+
+    try {
+      let proofType, proofData;
+      if (isHigh) {
+        proofType = 'video_link';
+        proofData = linkInput.value.trim();
+      } else {
+        const file = fileInput.files[0];
+        const path = `${Date.now()}_${file.name}`.replace(/\s+/g, '_');
+        const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/proofs/${path}`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': file.type,
+          },
+          body: file,
+        });
+        if (!uploadRes.ok) throw new Error('upload failed');
+        proofType = 'image';
+        proofData = `${SUPABASE_URL}/storage/v1/object/public/proofs/${path}`;
+      }
+
+      const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/submissions`, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        },
+        body: JSON.stringify({ name, score, proof_type: proofType, proof_data: proofData, status: 'pending' }),
+      });
+      if (!insertRes.ok) throw new Error('insert failed');
+
+      okBox.style.display = 'block';
+      form.reset();
+      fileBoxText.textContent = 'Valitse kuvatiedosto';
+      setTimeout(closeModal, 2200);
+    } catch (err) {
+      showErr('Lähetys epäonnistui. Tarkista Supabase-asetukset ja yritä uudelleen.');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Lähetä tarkastukseen';
+    }
+  });
+
+  function showErr(msg) {
+    errBox.textContent = msg;
+    errBox.style.display = 'block';
+  }
+</script>
+
+</body>
+</html>
